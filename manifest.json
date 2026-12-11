@@ -1,1 +1,13 @@
-j
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Kepcha — Kichik odatlar, katta o‘zgarishlarga!",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Kepcha",
+  "start_url": "/",
+  "theme_color": "#2362eb",
+  "id": "/kepcha1/",
+  "description": "Kichik odatlar orqali katta o‘zgarishlarga erishing. Kepcha — odatlarni shakllantirish va kuzatish ilovasi."
+}
