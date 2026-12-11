@@ -31,6 +31,8 @@ input,textarea{outline:none;color:var(--text)}
 <script>
 const {useState,useEffect}=React;
 const html=htm.bind(React.createElement);
+const RESET_REDIRECT='https://abdulhayshermuhammedov-prog.github.io/kepcha1/';
+const AUTH_URL=(()=>{try{const h=new URLSearchParams(location.hash.replace(/^#/,'')),q=new URLSearchParams(location.search);const g=k=>h.get(k)||q.get(k);return{recovery:g('type')==='recovery',error:!!(h.get('error')||h.get('error_code'))}}catch(e){return{recovery:false,error:false}}})();
 const supabaseClient=supabase.createClient('https://htcjmzlukohbnjkwltsg.supabase.co','sb_publishable_5_16X1hlmBz9HqmoG7eAfQ_IibuPr48');
 const P={flame:"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z",check:"M20 6 9 17l-5-5",plus:"M5 12h14M12 5v14",sun:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4",moon:"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z",home:"m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10",chart:"M3 3v18h18M18 17V9M13 17V5M8 17v-3",user:"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",lock:"M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",x:"M18 6 6 18M6 6l12 12",sport:"M6.5 6.5v11M17.5 6.5v11M2 9.5v5M22 9.5v5M6.5 12h11",chat:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",bell:"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",copy:"M8 8h12v12H8zM4 16V4h12",mail:"M3 5h18v14H3zM3 7l9 6 9-6",edit:"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",
 "edit-2":"M15 5l4 4M4 20l4.5-1 10-10a2.12 2.12 0 0 0-3-3l-10 10L4 20z",
@@ -74,7 +76,7 @@ function Ring({pct}){const r=52,c=2*Math.PI*r;return html`<div class="relative" 
 <svg width="128" height="128" viewBox="0 0 128 128" style=${{transform:'rotate(-90deg)'}}><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10B981"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs><circle cx="64" cy="64" r=${r} fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="64" cy="64" r=${r} fill="none" stroke="url(#g)" stroke-width="10" stroke-linecap="round" stroke-dasharray=${c} stroke-dashoffset=${c*(1-pct/100)} style=${{transition:'stroke-dashoffset .6s ease'}}/></svg>
 <div class="absolute inset-0 flex flex-col items-center justify-center"><span class="text-3xl font-bold">${pct}%</span><span class="text-[11px] mut">bugun</span></div></div>`}
 
-const Sheet=({title,onClose,children})=>html`<div class="absolute inset-0 flex items-end z-10" style=${{background:'rgba(2,10,14,.6)'}} onClick=${onClose}><div class="sheet app w-full rounded-t-3xl p-5 overflow-y-auto" style=${{borderTop:'1px solid var(--line)',maxHeight:'92%'}} onClick=${e=>e.stopPropagation()}>
+const Sheet=({title,onClose,children,lock})=>html`<div class="absolute inset-0 flex items-end z-10" style=${{background:'rgba(2,10,14,.6)'}} onClick=${lock?undefined:onClose}><div class="sheet app w-full rounded-t-3xl p-5 overflow-y-auto" style=${{borderTop:'1px solid var(--line)',maxHeight:'92%'}} onClick=${e=>e.stopPropagation()}>
 <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-lg">${title}</h3><button onClick=${onClose} class="mut" aria-label="Yopish"><${I} n="x"/></button></div>${children}</div></div>`;
 const Inp=({v,set,ph,type='text',pre})=>html`<div class="card rounded-xl flex items-center px-4 mb-3">${pre&&html`<span class="mut text-sm mr-1">${pre}</span>`}<input type=${type} value=${v} onInput=${e=>set(e.target.value)} placeholder=${ph} class="w-full bg-transparent py-3 text-sm"/></div>`;
 const Chip=({on,onClick,children,c=''})=>html`<button onClick=${onClick} class=${'rounded-xl text-sm font-medium '+c} style=${{background:on?'linear-gradient(135deg,var(--acc),var(--acc2))':'var(--card)',color:on?'var(--on)':'var(--text)',border:'1px solid var(--line)'}}>${children}</button>`;
@@ -118,6 +120,7 @@ const [claimedWeek,setClaimedWeek]=useState(cached&&cached.claimedWeek?cached.cl
 const claimed=claimedWeek===weekKey;
 const [saveErr,setSaveErr]=useState(false);const [rc,setRc]=useState(false);const [limitMsg,setLimitMsg]=useState('');
 const [bmsg,setBmsg]=useState('');
+const [info,setInfo]=useState('');const [np,setNp]=useState('');const [np2,setNp2]=useState('');const [busy,setBusy]=useState(false);
 const [mode,setMode]=useState('in');const [en,setEn]=useState('');const [ep,setEp]=useState('');const [ename,setEname]=useState('');const [eun,setEun]=useState('');const [err,setErr]=useState('');const [copied,setCopied]=useState(false);
 
 useEffect(()=>{
@@ -131,8 +134,16 @@ useEffect(()=>{
     const safeName=emailName.toLowerCase().replace(/[^a-z0-9_]/g,'_').replace(/^[^a-z]+/,'u').slice(0,20)||'foydalanuvchi';
     setUser({in:true,name:md.full_name||emailName,un:md.username||safeName,id:au.id,avatar:null});
   };
-  supabaseClient.auth.getSession().then(({data,error})=>{if(error)console.error('Supabase session:',error);applySession(data&&data.session)});
-  const {data:{subscription}}=supabaseClient.auth.onAuthStateChange((_event,session)=>applySession(session));
+  supabaseClient.auth.getSession().then(({data,error})=>{
+    if(error)console.error('Supabase session:',error);
+    const s=data&&data.session;
+    applySession(s);
+    if(!alive)return;
+    if(AUTH_URL.recovery&&s){setNp('');setNp2('');setErr('');setInfo('');setModal('recovery')}
+    else if(AUTH_URL.recovery||AUTH_URL.error){setMode('forgot');setInfo('');setErr('Tiklash havolasi eskirgan yoki yaroqsiz. Yangi havola so‘rang.');setModal('acc')}
+    if(AUTH_URL.recovery||AUTH_URL.error){try{history.replaceState(null,'',location.pathname)}catch(e){}}
+  });
+  const {data:{subscription}}=supabaseClient.auth.onAuthStateChange((_event,session)=>{applySession(session);if(_event==='PASSWORD_RECOVERY'&&alive){setNp('');setNp2('');setErr('');setInfo('');setModal('recovery')}});
   return ()=>{alive=false;subscription.unsubscribe()};
 },[]);
 useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light'},[dark]);
@@ -174,7 +185,7 @@ const add=()=>{if(!nm.trim()||!days.length)return;if(n>=habitLimit){setLimitMsg(
 const today=dayPct(0);
 const openNews=()=>{setUnread(false);setShowForm(false);setModal('news')};
 const addPost=()=>{if(!pt.trim()||!ptx.trim())return;setPosts(ps=>[{id:Date.now(),tag:ptag,title:pt.trim(),text:ptx.trim(),img:pimg,date:`${now.getDate()} ${MON[now.getMonth()]}`},...ps]);setPt('');setPtx('');setPimg(null);setShowForm(false)};
-const openAcc=()=>{setErr('');setMode('in');setEn('');setEp('');setEname('');setEun('');setEav(user.avatar||null);setModal('acc')};
+const openAcc=()=>{setErr('');setInfo('');setMode('in');setEn('');setEp('');setEname('');setEun('');setEav(user.avatar||null);setModal('acc')};
 const saveAcc=async()=>{if(ename.trim().length<2)return setErr('Ism kamida 2 ta belgidan iborat bo‘lsin');if(!UN.test(eun))return setErr('Username: 3–20 belgi, kichik lotin harflari, raqam va _ ; harf bilan boshlansin');const {error}=await supabaseClient.auth.updateUser({data:{full_name:ename.trim(),username:eun}});if(error)return setErr(error.message);setUser({...user,name:ename.trim(),un:eun,avatar:eav});setModal(null)};
 const submitAuth=async()=>{
   setErr('');
@@ -192,6 +203,41 @@ const submitAuth=async()=>{
     setEp('');setModal(null);
   }
 };
+const sendReset=async()=>{
+  setErr('');setInfo('');
+  if(!/^\S+@\S+\.\S+$/.test(en.trim()))return setErr('Email manzilini to‘g‘ri kiriting');
+  if(busy)return;
+  setBusy(true);
+  try{
+    const {error}=await supabaseClient.auth.resetPasswordForEmail(en.trim(),{redirectTo:RESET_REDIRECT});
+    if(error)setErr(error.status===429||error.code==='over_email_send_rate_limit'?'Juda ko‘p so‘rov yuborildi. Bir ozdan keyin qayta urinib ko‘ring.':error.message);
+    else setInfo('Agar bu email bilan hisob mavjud bo‘lsa, parolni tiklash havolasi yuborildi. Pochtangizni (Spam papkasini ham) tekshiring.');
+  }catch(e){setErr('Tarmoq xatosi. Internetni tekshirib, qayta urinib ko‘ring.')}
+  setBusy(false);
+};
+const savePw=async()=>{
+  setErr('');
+  if(np.length<6)return setErr('Yangi parol kamida 6 ta belgidan iborat bo‘lsin');
+  if(np!==np2)return setErr('Parollar bir xil emas');
+  if(busy)return;
+  setBusy(true);
+  try{
+    const {data,error}=await supabaseClient.auth.updateUser({password:np});
+    if(error){
+      if(/session/i.test(error.message||'')){
+        try{await supabaseClient.auth.signOut({scope:'local'})}catch(e){}
+        setUser(INIT_USER);setNp('');setNp2('');setMode('forgot');setInfo('');setErr('Tiklash sessiyasi tugagan. Yangi havola so‘rang.');setModal('acc');
+      }else setErr(error.code==='same_password'?'Yangi parol eskisidan farq qilsin':error.message);
+      setBusy(false);return;
+    }
+    const em=(data&&data.user&&data.user.email)||'';
+    try{await supabaseClient.auth.signOut({scope:'local'})}catch(e){}
+    setUser(INIT_USER);setNp('');setNp2('');setEp('');setEname('');setEun('');setEn(em);setMode('in');setErr('');
+    setInfo('Parol muvaffaqiyatli yangilandi. Yangi parol bilan kiring.');setModal('acc');
+  }catch(e){setErr('Tarmoq xatosi. Internetni tekshirib, qayta urinib ko‘ring.')}
+  setBusy(false);
+};
+const cancelRecovery=async()=>{setNp('');setNp2('');setErr('');setInfo('');setModal(null);try{await supabaseClient.auth.signOut({scope:'local'})}catch(e){}setUser(INIT_USER)};
 const signOut=async()=>{const {error}=await supabaseClient.auth.signOut();if(error)return setErr(error.message);setUser(INIT_USER);setModal(null)};
 const checkBonus=()=>{if(claimed)return setBmsg('Bu haftalik bonus allaqachon olingan ✓');if(curAvg>=80){setClaimedWeek(weekKey);setBmsg('Tabriklaymiz! +100 XP qo‘shildi 🎉')}else setBmsg(`Hozircha o‘rtacha ${curAvg}%. Bonus uchun kamida 80% kerak.`)};
 const copy=async()=>{try{await navigator.clipboard.writeText('#'+user.id)}catch(e){}setCopied(true);setTimeout(()=>setCopied(false),1500)};
@@ -370,15 +416,33 @@ ${modal==='acc'&&(user.in?html`<${Sheet} title="Profilni tahrirlash" onClose=${(
 <p class="mut text-[11px] -mt-1 mb-3">Boshqalar sizni shu @username yoki ID orqali topadi.</p>
 ${err&&html`<p class="text-xs mb-3" style=${{color:'#F87171'}}>${err}</p>`}
 <button onClick=${saveAcc} class="btn grad w-full rounded-2xl py-3.5 font-semibold">Saqlash</button>
-<button onClick=${signOut} class="btn card w-full rounded-2xl py-3 mt-3 text-sm font-medium mut flex items-center justify-center gap-2"><${I} n="out" s=${16}/>Chiqish</button></${Sheet}>`:html`<${Sheet} title=${mode==='up'?'Ro‘yxatdan o‘tish':'Kepcha hisobiga kirish'} onClose=${()=>setModal(null)}>
+<button onClick=${signOut} class="btn card w-full rounded-2xl py-3 mt-3 text-sm font-medium mut flex items-center justify-center gap-2"><${I} n="out" s=${16}/>Chiqish</button></${Sheet}>`:mode==='forgot'?html`<${Sheet} title="Parolni tiklash" onClose=${()=>setModal(null)}>
+<p class="mut text-xs mb-3">Email manzilingizni kiriting — parolni tiklash havolasini yuboramiz.</p>
+<${Inp} v=${en} set=${setEn} ph="Email manzilingiz" type="email"/>
+${err&&html`<p class="text-xs mb-3" style=${{color:'#F87171'}}>${err}</p>`}
+${info&&html`<p class="text-xs mb-3 acc">${info}</p>`}
+<button onClick=${sendReset} class="btn grad w-full rounded-2xl py-3.5 font-semibold" style=${{opacity:busy?.6:1}}>${busy?'Yuborilmoqda…':'Tiklash havolasini yuborish'}</button>
+<button onClick=${()=>{setMode('in');setErr('');setInfo('')}} class="w-full text-center text-sm acc font-semibold mt-4">Kirishga qaytish</button>
+</${Sheet}>`:html`<${Sheet} title=${mode==='up'?'Ro‘yxatdan o‘tish':'Kepcha hisobiga kirish'} onClose=${()=>setModal(null)}>
 <p class="mut text-xs mb-3">Email va parol orqali xavfsiz hisob yarating yoki mavjud hisobingizga kiring.</p>
 ${mode==='up'&&html`<${Inp} v=${ename} set=${setEname} ph="Ismingiz"/><${Inp} v=${eun} set=${v=>setEun(v.replace(/^@/,'').toLowerCase())} ph="username" pre="@"/>`}
 <${Inp} v=${en} set=${setEn} ph="Email manzilingiz" type="email"/>
 <${Inp} v=${ep} set=${setEp} ph="Parol (kamida 6 belgi)" type="password"/>
+${mode==='in'&&html`<button onClick=${()=>{setMode('forgot');setErr('');setInfo('')}} class="block ml-auto text-xs acc font-semibold -mt-1 mb-3">Parolni unutdingizmi?</button>`}
 ${err&&html`<p class="text-xs mb-3" style=${{color:'#F87171'}}>${err}</p>`}
+${info&&html`<p class="text-xs mb-3 acc">${info}</p>`}
 <button onClick=${submitAuth} class="btn grad w-full rounded-2xl py-3.5 font-semibold">${mode==='up'?'Hisob yaratish':'Kirish'}</button>
-<button onClick=${()=>{setMode(mode==='up'?'in':'up');setErr('')}} class="w-full text-center text-sm acc font-semibold mt-4">${mode==='up'?'Hisobingiz bormi? Kirish':'Hisobingiz yo‘qmi? Ro‘yxatdan o‘tish'}</button>
+<button onClick=${()=>{setMode(mode==='up'?'in':'up');setErr('');setInfo('')}} class="w-full text-center text-sm acc font-semibold mt-4">${mode==='up'?'Hisobingiz bormi? Kirish':'Hisobingiz yo‘qmi? Ro‘yxatdan o‘tish'}</button>
 </${Sheet}>`)}
+
+${modal==='recovery'&&html`<${Sheet} title="Yangi parol o‘rnatish" onClose=${cancelRecovery} lock=${true}>
+<p class="mut text-xs mb-3">Hisobingiz uchun yangi parol kiriting.</p>
+<${Inp} v=${np} set=${setNp} ph="Yangi parol (kamida 6 belgi)" type="password"/>
+<${Inp} v=${np2} set=${setNp2} ph="Yangi parolni tasdiqlang" type="password"/>
+${err&&html`<p class="text-xs mb-3" style=${{color:'#F87171'}}>${err}</p>`}
+<button onClick=${savePw} class="btn grad w-full rounded-2xl py-3.5 font-semibold" style=${{opacity:busy?.6:1}}>${busy?'Saqlanmoqda…':'Parolni yangilash'}</button>
+<button onClick=${cancelRecovery} class="w-full text-center text-sm mut font-medium mt-4">Bekor qilish</button>
+</${Sheet}>`}
 </div></div>`}
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
 </script>
