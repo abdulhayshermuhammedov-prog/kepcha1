@@ -1,13 +1,23 @@
+
 {
-  "background_color": "#ffffff",
-  "dir": "ltr",
-  "display": "standalone",
-  "name": "Kepcha — Kichik odatlar, katta o‘zgarishlarga!",
-  "orientation": "any",
-  "scope": "/",
-  "short_name": "Kepcha",
-  "start_url": "/",
-  "theme_color": "#2362eb",
   "id": "/kepcha1/",
-  "description": "Kichik odatlar orqali katta o‘zgarishlarga erishing. Kepcha — odatlarni shakllantirish va kuzatish ilovasi."
+  "name": "Kepcha — Kichik odatlar, katta o‘zgarishlarga!",
+  "short_name": "Kepcha",
+  "description": "Kichik odatlar orqali katta o‘zgarishlarga erishing. Kepcha — odatlarni shakllantirish va kuzatish ilovasi.",
+  "start_url": "/kepcha1/",
+  "scope": "/kepcha1/",
+  "display": "standalone",
+  "orientation": "any",
+  "dir": "ltr",
+  "lang": "uz",
+  "background_color": "#ffffff",
+  "theme_color": "#2362eb",
+  "icons": [
+    {
+      "src": "/kepcha1/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
