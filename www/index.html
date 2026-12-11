@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Kepcha – odatlar kuzatuvchisi</title>
+<meta name="claude:search" content="Kepcha: odatlarni shakllantirish va kuzatish uchun interaktiv mobil ilova prototipi (habit tracker). Bugun, Statistika va Profil bo’limlari, XP va 7 darajali intizom tizimi, yangiliklar lentasi, rangli faollik xaritasi, rasm yuklash. To’q ko’k va zumrad-firuza ranglar, qorong’i va yorug’ mavzu.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#07161F;--card:#0E2530;--text:#E8F6F5;--mut:#7FA3A8;--acc:#10B981;--acc2:#22D3EE;--line:#17323D;--soft:#17323D;--out:#030B10;--on:#03201F;color-scheme:dark}
+:root[data-theme=light]{--bg:#F2FAF9;--card:#FFFFFF;--text:#0B2A33;--mut:#5B7F85;--acc:#059669;--acc2:#0891B2;--line:#D5EAE8;--soft:#E5F2F1;--out:#DCEBEA;--on:#FFFFFF;color-scheme:light}
+html,body{height:100%;margin:0;background:var(--out);font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text)}
+body{padding-top:env(safe-area-inset-top,0px)}
+.app{background:var(--bg)}.card{background:var(--card);border:1px solid var(--line)}
+.mut{color:var(--mut)}.acc{color:var(--acc)}.line{background:var(--line)}
+.grad{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--on)}
+.btn{transition:transform .15s}.btn:active{transform:scale(.94)}
+.fade{animation:f .35s ease}@keyframes f{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.sheet{animation:s .3s ease}@keyframes s{from{transform:translateY(100%)}to{transform:none}}
+.dot{animation:p 1.6s infinite}@keyframes p{0%{box-shadow:0 0 0 0 rgba(34,211,238,.7)}100%{box-shadow:0 0 0 8px rgba(34,211,238,0)}}
+::-webkit-scrollbar{width:0}
+input,textarea{outline:none;color:var(--text)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useState,useEffect}=React;
+const html=htm.bind(React.createElement);
+const supabaseClient=supabase.createClient('https://htcjmzlukohbnjkwltsg.supabase.co','sb_publishable_5_16X1hlmBz9HqmoG7eAfQ_IibuPr48');
+const P={flame:"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z",check:"M20 6 9 17l-5-5",plus:"M5 12h14M12 5v14",sun:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4",moon:"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z",home:"m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10",chart:"M3 3v18h18M18 17V9M13 17V5M8 17v-3",user:"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",lock:"M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",x:"M18 6 6 18M6 6l12 12",sport:"M6.5 6.5v11M17.5 6.5v11M2 9.5v5M22 9.5v5M6.5 12h11",chat:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",bell:"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",copy:"M8 8h12v12H8zM4 16V4h12",mail:"M3 5h18v14H3zM3 7l9 6 9-6",edit:"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",
+"edit-2":"M15 5l4 4M4 20l4.5-1 10-10a2.12 2.12 0 0 0-3-3l-10 10L4 20z",
+"trash-2":"M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5",right:"m9 18 6-6-6-6",out:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",refresh:"M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"};
+const I=({n,s=20,c=''})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class=${c}><path d=${P[n]}/></svg>`;
+
+const LOGO='data:image/png;base64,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';
+const ADMIN_BUILD=false; // Ommaviy versiyada admin post yaratish yopiq
+const STORE_KEY='kepcha_state_v2';
+const loadCache=()=>{try{const raw=localStorage.getItem(STORE_KEY);return raw?JSON.parse(raw):null}catch(e){return null}};
+const saveCache=(data)=>{try{localStorage.setItem(STORE_KEY,JSON.stringify(data));return true}catch(e){return false}};
+
+const rnd=s=>()=>(s=(s*1664525+1013904223)%4294967296)/4294967296;
+const mk=(id,name,cat,freq,streak,p,done)=>{const r=rnd(id*97+13);return{id,name,cat,freq,streak,done,born:34,hist:Array.from({length:34},()=>r()<p)}};
+const makeInit=()=>[];
+const INIT_POSTS=[{id:1,tag:'Yangilik',title:'Kepcha‘ga xush kelibsiz!',date:'Bugun',text:'Odatlaringizni qo‘shing, har kuni belgilang va natijalaringizni Statistika bo‘limida kuzating.'}];
+const INIT_USER={in:false,name:'',un:'',id:0,avatar:null};
+
+const TAGC={Yangilik:'var(--acc2)',Maslahat:'var(--acc)',Motivatsiya:'#A78BFA'};
+const WD=['Du','Se','Ch','Pa','Ju','Sh','Ya'];
+const WDF=['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'];
+const MON=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+const CATS=['Sog‘liq','Bilim','Intizom','Rivojlanish'];
+const now=new Date();const T=(now.getDay()+6)%7;
+const dayKey=d=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+const todayKey=dayKey(now);
+const weekKey=dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-T));
+const daysBetween=(a,b)=>{const q=x=>{const [y,m,d]=x.split('-').map(Number);return new Date(y,m-1,d)};return Math.round((q(b)-q(a))/86400000)};
+const hr=now.getHours();const greet=hr<5?'Xayrli tun':hr<12?'Xayrli tong':hr<18?'Xayrli kun':'Xayrli kech';
+const DAYS=['Du','Se','Ch','Pa','Ju','Sh','Ya'];
+const daysLabel=days=>!Array.isArray(days)||days.length===7?'Har kuni':days.map(i=>DAYS[i]).join(', ');
+const scheduled=(h,o)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-o);const wd=(d.getDay()+6)%7;return Array.isArray(h.days)?h.days.includes(wd):(h.freq===7||wd<Math.max(1,h.freq||7))};
+const isDone=(h,o)=>o===0?h.done:!!h.hist[o-1];
+const UN=/^[a-z][a-z0-9_]{2,19}$/;
+const LEVELS=[[0,'Boshlovchi'],[100,'Harakatda'],[300,'Izchil'],[700,'Intizomli'],[1300,'Irodali'],[2200,'Usta'],[3500,'Afsona']];
+const LEVEL_LIMITS=[10,13,16,20,24,27,30]; // Premium: kelajakda cheksiz
+const colorFor=(p,today)=>today&&p===0?'var(--line)':p>=100?'#10B981':p>=50?'#22D3EE':p>0?'#F59E0B':'#F87171';
+const readImg=(f,cb,max=640)=>{if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};im.src=r.result};r.readAsDataURL(f)};
+
+function Ring({pct}){const r=52,c=2*Math.PI*r;return html`<div class="relative" style=${{width:128,height:128}}>
+<svg width="128" height="128" viewBox="0 0 128 128" style=${{transform:'rotate(-90deg)'}}><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10B981"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs><circle cx="64" cy="64" r=${r} fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="64" cy="64" r=${r} fill="none" stroke="url(#g)" stroke-width="10" stroke-linecap="round" stroke-dasharray=${c} stroke-dashoffset=${c*(1-pct/100)} style=${{transition:'stroke-dashoffset .6s ease'}}/></svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center"><span class="text-3xl font-bold">${pct}%</span><span class="text-[11px] mut">bugun</span></div></div>`}
+
+const Sheet=({title,onClose,children})=>html`<div class="absolute inset-0 flex items-end z-10" style=${{background:'rgba(2,10,14,.6)'}} onClick=${onClose}><div class="sheet app w-full rounded-t-3xl p-5 overflow-y-auto" style=${{borderTop:'1px solid var(--line)',maxHeight:'92%'}} onClick=${e=>e.stopPropagation()}>
+<div class="flex justify-between items-center mb-4"><h3 class="font-bold text-lg">${title}</h3><button onClick=${onClose} class="mut" aria-label="Yopish"><${I} n="x"/></button></div>${children}</div></div>`;
+const Inp=({v,set,ph,type='text',pre})=>html`<div class="card rounded-xl flex items-center px-4 mb-3">${pre&&html`<span class="mut text-sm mr-1">${pre}</span>`}<input type=${type} value=${v} onInput=${e=>set(e.target.value)} placeholder=${ph} class="w-full bg-transparent py-3 text-sm"/></div>`;
+const Chip=({on,onClick,children,c=''})=>html`<button onClick=${onClick} class=${'rounded-xl text-sm font-medium '+c} style=${{background:on?'linear-gradient(135deg,var(--acc),var(--acc2))':'var(--card)',color:on?'var(--on)':'var(--text)',border:'1px solid var(--line)'}}>${children}</button>`;
+
+function App(){
+const [cached]=useState(loadCache);
+const initHabits=()=>{
+  if(!cached||!Array.isArray(cached.habits))return makeInit();
+  const gap=cached.lastDate?daysBetween(cached.lastDate,todayKey):0;
+  if(gap>0){
+    return cached.habits.map(h=>({
+      ...h,
+      streak:gap===1&&h.done?(h.streak+1):0,
+      hist:[...Array(gap-1).fill(false),h.done,...(h.hist||Array(34).fill(false))].slice(0,34),
+      done:false,
+      born:Math.min(34,(h.born||0)+gap),
+      days:Array.isArray(h.days)?h.days:(h.freq===7?[0,1,2,3,4,5,6]:Array.from({length:Math.max(1,Math.min(6,h.freq||1))},(_,i)=>i))
+    }));
+  }
+  return cached.habits.map(h=>({
+    ...h,
+    days:Array.isArray(h.days)?h.days:(h.freq===7?[0,1,2,3,4,5,6]:Array.from({length:Math.max(1,Math.min(6,h.freq||1))},(_,i)=>i))
+  }));
+};
+
+const [tab,setTab]=useState(0);
+const [dark,setDark]=useState(cached&&typeof cached.dark==='boolean'?cached.dark:true);
+const [habits,setHabits]=useState(initHabits);
+const [hm,setHm]=useState(0);
+const [log,setLog]=useState(cached&&cached.log?cached.log:{});
+const [per,setPer]=useState('w');
+const [modal,setModal]=useState(null);
+const [posts,setPosts]=useState(cached&&Array.isArray(cached.posts)?cached.posts:INIT_POSTS);
+const [unread,setUnread]=useState(cached&&typeof cached.unread==='boolean'?cached.unread:true);
+const [nm,setNm]=useState('');const [days,setDays]=useState([0,1,2,3,4,5,6]);const [ct,setCt]=useState(CATS[0]);
+const [editingId,setEditingId]=useState(null);const [actionHabit,setActionHabit]=useState(null);const [editName,setEditName]=useState('');const [editDays,setEditDays]=useState([0,1,2,3,4,5,6]);const [editCat,setEditCat]=useState(CATS[0]);
+const [showForm,setShowForm]=useState(false);const [pt,setPt]=useState('');const [ptag,setPtag]=useState('Yangilik');const [ptx,setPtx]=useState('');
+const [user,setUser]=useState(cached&&cached.user?cached.user:INIT_USER);
+const [eav,setEav]=useState(null);const [pimg,setPimg]=useState(null);
+const [claimedWeek,setClaimedWeek]=useState(cached&&cached.claimedWeek?cached.claimedWeek:(cached&&cached.claimed?weekKey:null));
+const claimed=claimedWeek===weekKey;
+const [saveErr,setSaveErr]=useState(false);const [rc,setRc]=useState(false);const [limitMsg,setLimitMsg]=useState('');
+const [bmsg,setBmsg]=useState('');
+const [mode,setMode]=useState('in');const [en,setEn]=useState('');const [ep,setEp]=useState('');const [ename,setEname]=useState('');const [eun,setEun]=useState('');const [err,setErr]=useState('');const [copied,setCopied]=useState(false);
+
+useEffect(()=>{
+  let alive=true;
+  const applySession=(session)=>{
+    if(!alive)return;
+    const au=session&&session.user;
+    if(!au){setUser(INIT_USER);return;}
+    const md=au.user_metadata||{};
+    const emailName=(au.email||'foydalanuvchi').split('@')[0];
+    const safeName=emailName.toLowerCase().replace(/[^a-z0-9_]/g,'_').replace(/^[^a-z]+/,'u').slice(0,20)||'foydalanuvchi';
+    setUser({in:true,name:md.full_name||emailName,un:md.username||safeName,id:au.id,avatar:null});
+  };
+  supabaseClient.auth.getSession().then(({data,error})=>{if(error)console.error('Supabase session:',error);applySession(data&&data.session)});
+  const {data:{subscription}}=supabaseClient.auth.onAuthStateChange((_event,session)=>applySession(session));
+  return ()=>{alive=false;subscription.unsubscribe()};
+},[]);
+useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light'},[dark]);
+useEffect(()=>{
+  setSaveErr(!saveCache({dark,habits,posts,unread,user,claimedWeek,log,lastDate:todayKey}));
+},[dark,habits,posts,unread,user,claimedWeek,log]);
+useEffect(()=>{const nl={...log};let ch=false;for(let o=0;o<=34;o++){if(act(o).length===0)continue;const k=dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-o));const v=dayPct(o);if(nl[k]!==v){nl[k]=v;ch=true}}if(ch)setLog(nl)},[habits]);
+useEffect(()=>{const chk=()=>{if(dayKey(new Date())!==todayKey)location.reload()};const t=setInterval(chk,30000);document.addEventListener('visibilitychange',chk);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',chk)}},[]);
+
+const resetAll=()=>{
+  localStorage.removeItem(STORE_KEY);
+  setDark(true);
+  setHabits(makeInit());
+  setPosts(INIT_POSTS);
+  setUnread(true);
+  setUser(INIT_USER);
+  setClaimedWeek(null);setRc(false);setLog({});
+  setBmsg('');
+  setModal(null);
+};
+
+const n=habits.filter(h=>h.archivedAt==null).length;
+const act=o=>habits.filter(h=>(h.archivedAt==null||daysBetween(dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-o)),h.archivedAt)>0)&&o<=h.born&&scheduled(h,o));
+const cnt=o=>act(o).filter(h=>isDone(h,o)).length;
+const dayPct=o=>{if(o<0)return 0;const a=act(o).length;return a?Math.round(100*cnt(o)/a):0};
+let dayXp=0;for(let o=0;o<=34;o++){const a=act(o).length,c=cnt(o);dayXp+=10*c+(a>0&&c===a?20:0)}
+let weekXp=0;for(let k=0;k<4;k++){let expected=0,completed=0;for(let j=0;j<7;j++){const o=T+1+7*k+j;expected+=act(o).length;completed+=cnt(o)}if(expected>0&&completed/expected>=0.8)weekXp+=100}
+const xp=dayXp+weekXp+(claimed?100:0);
+const li=LEVELS.reduce((a,l,i)=>xp>=l[0]?i:a,0);
+const habitLimit=LEVEL_LIMITS[li];
+let curWeekExpected=0,curWeekCompleted=0;for(let o=0;o<=T;o++){curWeekExpected+=act(o).length;curWeekCompleted+=cnt(o)}
+const curAvg=curWeekExpected?Math.round(100*curWeekCompleted/curWeekExpected):0;
+const toggle=id=>setHabits(hs=>hs.map(h=>h.id===id?{...h,done:!h.done}:h));
+const openHabitMenu=h=>{setActionHabit(h);setModal('habitActions')};
+const openEdit=h=>{setEditingId(h.id);setEditName(h.name);setEditCat(h.cat);setEditDays(Array.isArray(h.days)?h.days:(h.freq===7?[0,1,2,3,4,5,6]:Array.from({length:Math.max(1,Math.min(6,h.freq||1))},(_,i)=>i)));setModal('edit')};
+const saveEdit=()=>{if(!editName.trim()||!editDays.length)return;setHabits(hs=>hs.map(h=>h.id===editingId?{...h,name:editName.trim(),cat:editCat,days:editDays,freq:editDays.length}:h));setModal(null)};
+const removeHabit=id=>{if(confirm('Bu odatni ro‘yxatdan olib tashlaysizmi? Oldingi bajarilgan kunlar va XP tarixi saqlanadi.'))setHabits(hs=>hs.map(h=>h.id===id?{...h,archivedAt:todayKey}:h))};
+const add=()=>{if(!nm.trim()||!days.length)return;if(n>=habitLimit){setLimitMsg(`Sizning ${li+1}-darajangizda ko‘pi bilan ${habitLimit} ta odat qo‘shish mumkin.`);return;}setHabits(hs=>[...hs,{id:Date.now(),name:nm.trim(),cat:ct,days:[...days],freq:days.length,streak:0,done:false,born:0,hist:Array(34).fill(false)}]);setNm('');setDays([0,1,2,3,4,5,6]);setLimitMsg('');setModal(null)};
+const today=dayPct(0);
+const openNews=()=>{setUnread(false);setShowForm(false);setModal('news')};
+const addPost=()=>{if(!pt.trim()||!ptx.trim())return;setPosts(ps=>[{id:Date.now(),tag:ptag,title:pt.trim(),text:ptx.trim(),img:pimg,date:`${now.getDate()} ${MON[now.getMonth()]}`},...ps]);setPt('');setPtx('');setPimg(null);setShowForm(false)};
+const openAcc=()=>{setErr('');setMode('in');setEn('');setEp('');setEname('');setEun('');setEav(user.avatar||null);setModal('acc')};
+const saveAcc=async()=>{if(ename.trim().length<2)return setErr('Ism kamida 2 ta belgidan iborat bo‘lsin');if(!UN.test(eun))return setErr('Username: 3–20 belgi, kichik lotin harflari, raqam va _ ; harf bilan boshlansin');const {error}=await supabaseClient.auth.updateUser({data:{full_name:ename.trim(),username:eun}});if(error)return setErr(error.message);setUser({...user,name:ename.trim(),un:eun,avatar:eav});setModal(null)};
+const submitAuth=async()=>{
+  setErr('');
+  if(!/^\S+@\S+\.\S+$/.test(en))return setErr('Email manzilini to‘g‘ri kiriting');
+  if(ep.length<6)return setErr('Parol kamida 6 ta belgidan iborat bo‘lsin');
+  if(mode==='up'){
+    if(ename.trim().length<2)return setErr('Ismingizni kiriting');
+    if(!UN.test(eun))return setErr('Username: 3–20 belgi, kichik lotin harflari, raqam va _ ; harf bilan boshlansin');
+    const {data,error}=await supabaseClient.auth.signUp({email:en.trim(),password:ep,options:{data:{full_name:ename.trim(),username:eun}}});
+    if(error)return setErr(error.message);
+    if(data.session){setEp('');setModal(null)}else setErr('Ro‘yxatdan o‘tish so‘rovi qabul qilindi. Email pochtangizga yuborilgan tasdiqlash havolasini bosing, so‘ng tizimga kiring.');
+  }else{
+    const {error}=await supabaseClient.auth.signInWithPassword({email:en.trim(),password:ep});
+    if(error)return setErr(error.message);
+    setEp('');setModal(null);
+  }
+};
+const signOut=async()=>{const {error}=await supabaseClient.auth.signOut();if(error)return setErr(error.message);setUser(INIT_USER);setModal(null)};
+const checkBonus=()=>{if(claimed)return setBmsg('Bu haftalik bonus allaqachon olingan ✓');if(curAvg>=80){setClaimedWeek(weekKey);setBmsg('Tabriklaymiz! +100 XP qo‘shildi 🎉')}else setBmsg(`Hozircha o‘rtacha ${curAvg}%. Bonus uchun kamida 80% kerak.`)};
+const copy=async()=>{try{await navigator.clipboard.writeText('#'+user.id)}catch(e){}setCopied(true);setTimeout(()=>setCopied(false),1500)};
+
+const Theme=()=>html`<button onClick=${()=>setDark(!dark)} class="btn card w-10 h-10 rounded-full flex items-center justify-center" aria-label="Mavzu"><${I} n=${dark?'sun':'moon'} s=${18} c="acc"/></button>`;
+
+const Today=()=>html`<div class="fade px-5 pt-5 pb-4">
+<div class="flex items-center justify-between">
+  <div>
+    <div class="flex items-center gap-2"><img src=${LOGO} alt="Kepcha" style=${{width:24,height:24,borderRadius:7}}/><span class="text-[11px] font-extrabold tracking-[.18em] acc">KEPCHA</span></div>
+    <p class="mut text-xs mt-1">${WDF[now.getDay()]}, ${now.getDate()} ${MON[now.getMonth()]}</p>
+  </div>
+  <div class="flex items-center gap-2">
+    <button onClick=${openNews} class="btn card w-10 h-10 rounded-full flex items-center justify-center relative" aria-label="Yangiliklar">
+      <${I} n="bell" s=${18} c="mut"/>
+      ${unread&&html`<span class="absolute rounded-full" style=${{top:7,right:8,width:7,height:7,background:'var(--acc2)',boxShadow:'0 0 0 2px var(--card)'}}></span>`}
+    </button>
+    <${Theme}/>
+  </div>
+</div>
+
+<div class="mt-5 mb-5">
+  <h1 class="text-[25px] leading-tight font-bold">${greet}, ${user.in?user.name:'mehmon'}!</h1>
+  <p class="mut text-sm mt-1">Bugun o‘zing uchun kichik qadam tashla.</p>
+</div>
+
+<div class="card rounded-2xl p-4 mb-6">
+  <div class="flex items-center justify-between gap-3">
+    <div>
+      <p class="mut text-xs font-medium">Bugungi natija</p>
+      <div class="flex items-baseline gap-2 mt-1">
+        <span class="text-3xl font-bold tracking-tight">${today}%</span>
+        <span class="mut text-xs">${cnt(0)} / ${act(0).length} odat</span>
+      </div>
+    </div>
+    <div class="text-right">
+      <p class="text-xs font-semibold acc">${today>=80?'Ajoyib natija!':today>=50?'Yaxshi ketyapsiz!':n===0?'Boshlash vaqti':'Davom etamiz!'}</p>
+      <p class="mut text-[11px] mt-1">${n} / ${habitLimit} odat</p>
+    </div>
+  </div>
+  <div class="line rounded-full h-2.5 mt-4 overflow-hidden">
+    <div class="grad h-full rounded-full" style=${{width:today+'%',transition:'width .5s ease'}}></div>
+  </div>
+</div>
+
+<div class="flex items-center justify-between mb-3">
+  <div>
+    <h2 class="font-semibold text-base">Bugungi odatlar</h2>
+    <p class="mut text-xs mt-0.5">Har bir kichik qadam hisob.</p>
+  </div>
+  <span class="mut text-xs font-medium">${cnt(0)} / ${act(0).length}</span>
+</div>
+
+${act(0).length===0&&html`<div class="card rounded-2xl p-5 text-center mb-3">
+  <div class="grad mx-auto rounded-2xl w-11 h-11 flex items-center justify-center mb-3"><${I} n="plus" s=${21}/></div>
+  <p class="font-semibold text-sm">${n===0?'Birinchi odatingni qo‘sh':'Bugun rejalashtirilgan odat yo‘q'}</p>
+  <p class="mut text-xs mt-1">${n===0?'Kichik odatdan katta o‘zgarish boshlanadi.':'Keyingi odating rejalashtirilgan kunda ko‘rinadi.'}</p>
+</div>`}
+
+<div class="space-y-2.5">
+${act(0).map(h=>html`<div key=${h.id} class="card w-full rounded-2xl px-3.5 py-3.5 flex items-center gap-2" style=${{opacity:h.done?.78:1}}>
+  <button onClick=${()=>toggle(h.id)} class="btn flex-1 min-w-0 text-left flex items-center gap-3">
+  <span class="flex items-center justify-center rounded-full flex-shrink-0" style=${{width:27,height:27,border:h.done?'none':'1.7px solid var(--mut)',background:h.done?'linear-gradient(135deg,var(--acc),var(--acc2))':'transparent',color:'var(--on)',transition:'all .18s'}}>
+    ${h.done&&html`<${I} n="check" s=${15}/>`}
+  </span>
+  <span class="flex-1 min-w-0">
+    <span class="block text-sm font-semibold truncate" style=${{textDecoration:h.done?'line-through':'none',color:h.done?'var(--mut)':'var(--text)'}}>${h.name}</span>
+    <span class="block mut text-[11px] mt-1">${h.cat} · ${daysLabel(h.days)}</span>
+  </span>
+  <span class="flex items-center gap-1 text-xs font-semibold" style=${{color:'var(--acc2)'}}><${I} n="flame" s=${14}/>${h.streak+(h.done?1:0)}</span>
+  </button>
+  <button onClick=${()=>openHabitMenu(h)} class="btn flex-shrink-0 rounded-full w-9 h-9 flex items-center justify-center" style=${{color:'var(--mut)',background:'var(--soft)',border:'1px solid var(--line)'}} aria-label="Odat amallari">
+    <${I} n="edit" s=${16}/>
+  </button>
+</div>`) }
+</div>
+
+<button onClick=${()=>setModal('habit')} class="btn grad w-full mt-4 rounded-xl py-3 font-semibold text-sm flex items-center justify-center gap-2">
+  <${I} n="plus" s=${17}/> Yangi odat
+</button>
+</div>`;
+
+const Stats=()=>{
+const offs=per==='w'?Array.from({length:T+1},(_,i)=>i):Array.from({length:30},(_,i)=>i);
+const disc=Math.round(offs.reduce((a,o)=>a+dayPct(o),0)/offs.length);
+const total=offs.reduce((a,o)=>a+cnt(o),0);
+const best=Math.max(0,...habits.map(h=>{let b=h.streak+(h.done?1:0),r=h.done?1:0;for(let i=0;i<34;i++){if(h.hist[i]){r++;b=Math.max(b,r)}else r=0}return b}));
+const MS=['Yan','Fev','Mar','Apr','May','Iyn','Iyl','Avg','Sen','Okt','Noy','Dek'];
+const bars=per==='w'?WD.map((d,i)=>{const o=T-i;return{d,p:o<0?0:dayPct(o),fut:o<0}}):MS.slice(0,now.getMonth()+1).map((d,mi)=>{const vs=Object.entries(log).filter(([k,v])=>{const q=k.split('-').map(Number);return q[0]===now.getFullYear()&&q[1]===mi+1&&(k!==todayKey||v>0)}).map(e=>e[1]);return{d,p:vs.length?Math.round(vs.reduce((x,y)=>x+y,0)/vs.length):null}});
+const hi=per==='w'?T:now.getMonth();
+const hy=new Date(now.getFullYear(),now.getMonth()+hm,1);const hdim=new Date(hy.getFullYear(),hy.getMonth()+1,0).getDate();const lead=(hy.getDay()+6)%7;const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const oOf=d=>Math.round((t0-new Date(hy.getFullYear(),hy.getMonth(),d))/86400000);
+const cells=[...Array(lead).fill(null),...Array.from({length:hdim},(_,i)=>oOf(i+1))];
+const canPrev=oOf(0)<=34,canNext=hm<0;
+const nd=o=>o>34||act(o).length===0;
+const mname=MON[hy.getMonth()][0].toUpperCase()+MON[hy.getMonth()].slice(1)+' '+hy.getFullYear();
+const Card=({l,v})=>html`<div class="card rounded-2xl p-3 text-center"><p class="text-xl font-bold acc">${v}</p><p class="mut text-[11px] mt-1 leading-tight">${l}</p></div>`;
+return html`<div class="fade px-5 pt-6 pb-4">
+<h1 class="text-2xl font-bold">Statistika</h1>
+<div class="card rounded-2xl p-1 mt-4 flex">${[['w','Haftalik'],['m','Oylik']].map(([k,l])=>html`<button key=${k} onClick=${()=>setPer(k)} class="flex-1 py-2 rounded-xl text-sm font-medium" style=${{background:per===k?'linear-gradient(135deg,var(--acc),var(--acc2))':'transparent',color:per===k?'var(--on)':'var(--mut)',transition:'all .2s'}}>${l}</button>`)}</div>
+<div class="grid grid-cols-3 gap-3 mt-4"><${Card} l="Bajarilish foizi" v=${disc+'%'}/><${Card} l="Eng uzun seriya" v=${best+' kun'}/><${Card} l="Jami bajarilgan" v=${total}/></div>
+<div class="card rounded-3xl p-4 mt-4"><p class="font-semibold text-sm mb-4">${per==='w'?'Hafta kunlari bo‘yicha':`Oylar bo‘yicha o‘rtacha (${now.getFullYear()})`}</p>
+<div class=${'flex items-end justify-between '+(per==='w'?'gap-2':'gap-1')} style=${{height:150}}>${bars.map((b,i)=>html`<div key=${i} class="flex-1 flex flex-col items-center justify-end h-full"><span class=${'mut mb-1 '+(per==='w'?'text-[10px]':'text-[9px]')}>${b.fut?'':b.p===null?'—':b.p+'%'}</span><div class="w-full rounded-lg" style=${{height:Math.max((b.p||0)*1.1,4)+'px',background:b.fut||b.p===null?'var(--line)':colorFor(b.p,per==='w'&&i===T),transition:'height .6s ease'}}></div><span class=${'text-[11px] mt-2 '+(i===hi?'acc font-bold':'mut')}>${b.d}</span></div>`)}</div></div>
+<div class="card rounded-3xl p-4 mt-4"><p class="font-semibold text-sm mb-3">Odatlar bo‘yicha</p><div class="space-y-3">${habits.map(h=>{const eo=offs.filter(o=>o<=h.born);const p=eo.length?Math.round(100*eo.filter(o=>isDone(h,o)).length/eo.length):0;return html`<div key=${h.id}><div class="flex justify-between text-xs mb-1"><span class="truncate pr-2">${h.name}</span><span class="acc font-semibold">${p}%</span></div><div class="line rounded-full h-2"><div class="grad h-2 rounded-full" style=${{width:p+'%',transition:'width .6s ease'}}></div></div></div>`})}</div></div>
+<div class="card rounded-3xl p-4 mt-4"><div class="flex items-center justify-between mb-3"><button onClick=${()=>canPrev&&setHm(hm-1)} class="btn card w-8 h-8 rounded-full flex items-center justify-center" style=${{opacity:canPrev?1:.35}} aria-label="Oldingi oy"><${I} n="right" s=${16} c="rotate-180"/></button><p class="font-semibold text-sm">${mname}</p><button onClick=${()=>canNext&&setHm(hm+1)} class="btn card w-8 h-8 rounded-full flex items-center justify-center" style=${{opacity:canNext?1:.35}} aria-label="Keyingi oy"><${I} n="right" s=${16}/></button></div>
+<div class="grid grid-cols-7 gap-1.5" onTouchStart=${e=>{window._tx=e.touches[0].clientX}} onTouchEnd=${e=>{const dx=e.changedTouches[0].clientX-window._tx;if(dx>60&&canPrev)setHm(hm-1);else if(dx<-60&&canNext)setHm(hm+1)}}>${WD.map(d=>html`<span key=${d} class="text-[10px] mut text-center">${d}</span>`)}${cells.map((o,i)=>o===null?html`<div key=${i}></div>`:html`<div key=${i} class="rounded-md flex items-center justify-center text-[10px] font-semibold" style=${{aspectRatio:'1',background:o<0?'transparent':nd(o)?'var(--line)':colorFor(dayPct(o),o===0),border:o<0?'1px dashed var(--line)':'none',color:o<0||nd(o)||(o===0&&dayPct(0)===0)?'var(--mut)':'#04201F',opacity:o>0&&nd(o)?.55:1,outline:o===0?'2px solid var(--text)':'none'}}>${i-lead+1}</div>`)}</div>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 text-[10px] mut">${[['#10B981','100%'],['#22D3EE','50–99%'],['#F59E0B','1–49%'],['#F87171','O‘tkazilgan kun'],['var(--line)','Ma’lumot yo‘q']].map(([c,l])=>html`<span key=${l} class="flex items-center gap-1"><i class="rounded-sm inline-block" style=${{width:10,height:10,background:c}}></i>${l}</span>`)}</div></div></div>`};
+
+const Prof=()=>{const L=LEVELS[li],NX=LEVELS[li+1],pr=NX?Math.round(100*(xp-L[0])/(NX[0]-L[0])):100;
+const Soon=({i,t,d})=>html`<div class="card rounded-2xl p-4 flex items-center gap-4" style=${{opacity:.75}}><div class="line rounded-xl flex items-center justify-center mut" style=${{width:44,height:44}}><${I} n=${i}/></div><div class="flex-1"><p class="font-medium text-sm">${t}</p><p class="mut text-xs">${d}</p></div><span class="text-[10px] font-semibold px-2 py-1 rounded-full flex items-center gap-1 line mut"><${I} n="lock" s=${11}/>Tez kunda</span></div>`;
+return html`<div class="fade px-5 pt-6 pb-4"><div class="flex items-center justify-between"><h1 class="text-2xl font-bold">Profil</h1><${Theme}/></div>
+<div class="card rounded-3xl p-5 mt-5 text-center">${user.in&&user.avatar?html`<img src=${user.avatar} class="mx-auto rounded-full object-cover" style=${{width:72,height:72}} alt="Avatar"/>`:html`<div class="grad mx-auto rounded-full flex items-center justify-center text-2xl font-bold" style=${{width:72,height:72}}>${user.in?user.name[0].toUpperCase():'?'}</div>`}
+${user.in?html`<p class="font-bold text-lg mt-3">${user.name}</p><p class="acc text-sm font-medium">@${user.un}</p>
+<button onClick=${copy} class="btn card rounded-full px-3 py-1.5 mt-3 mx-auto flex items-center gap-2 text-xs"><span class="mut">ID</span><b>#${user.id}</b><${I} n=${copied?'check':'copy'} s=${14} c="acc"/>${copied&&html`<span class="acc">Nusxalandi</span>`}</button>`:html`<p class="font-bold text-lg mt-3">Mehmon</p><p class="mut text-sm">Ism va @username tanlab profil yarating</p>`}
+<button onClick=${openAcc} class="btn grad w-full mt-4 rounded-2xl py-3 font-semibold text-sm flex items-center justify-center gap-2"><${I} n=${user.in?'edit':'user'} s=${16}/>${user.in?'Profilni tahrirlash':'Kirish / Ro‘yxatdan o‘tish'}</button>
+${user.in&&html`<div class="mt-5 text-left"><div class="flex justify-between text-xs mb-1.5"><span class="font-semibold">Daraja: ${li+1}-daraja — ${L[1]}</span><span class="acc font-semibold">${xp} XP</span></div><div class="line rounded-full h-2.5"><div class="grad h-2.5 rounded-full" style=${{width:pr+'%',transition:'width .6s ease'}}></div></div><p class="mut text-xs mt-2">${NX?`Keyingi daraja: ${NX[1]} (${NX[0]} XP) — yana ${NX[0]-xp} XP`:'Eng yuqori daraja! Siz Afsonasiz 🏆'}</p><div class="flex gap-1.5 mt-3">${LEVELS.map((l,i)=>html`<div key=${i} class="flex-1 h-1.5 rounded-full" style=${{background:i<=li?'linear-gradient(135deg,var(--acc),var(--acc2))':'var(--line)'}}></div>`)}</div><button onClick=${()=>setModal('levels')} class="btn mt-3 text-xs font-semibold acc flex items-center gap-1">Barcha darajalar<${I} n="right" s=${14}/></button></div>`}</div>
+<div class="card rounded-2xl px-4 py-3 mt-3 flex items-center gap-3"><div class="flex-1 min-w-0"><p class="text-sm font-semibold">Haftalik bonus <span class="acc">+100 XP</span></p><p class="mut text-xs truncate">${bmsg||(claimed?'Olingan ✓':'Hafta: '+curAvg+'% / maqsad 80%')}</p></div><button onClick=${checkBonus} class="btn grad rounded-lg px-3 py-1.5 text-xs font-semibold">Tekshirish</button></div>
+<h2 class="font-semibold mt-6 mb-3">Kelgusi bo‘limlar</h2><div class="space-y-3"><${Soon} i="sport" t="Sport" d="Mashqlar rejasi va natijalar"/><${Soon} i="chat" t="Jamoa va Chat" d="Do‘stlaringizni @username orqali toping"/></div>
+${saveErr&&html`<p class="text-xs mt-4 text-center" style=${{color:'#F87171'}}>Xotira to‘lgan: o‘zgarishlar saqlanmayapti. Rasmlarni o‘chirib ko‘ring.</p>`}
+${rc?html`<div class="card rounded-2xl p-3 mt-5 text-center"><p class="text-xs mb-3">Profil, odatlar, tarix, postlar va XP o‘chiriladi. Davom etasizmi?</p><div class="flex gap-2"><button onClick=${()=>setRc(false)} class="btn card flex-1 rounded-xl py-2 text-xs font-medium">Bekor qilish</button><button onClick=${resetAll} class="btn flex-1 rounded-xl py-2 text-xs font-semibold" style=${{background:'#F87171',color:'#fff'}}>Ha, o‘chirish</button></div></div>`:html`<button onClick=${()=>setRc(true)} class="btn card w-full rounded-2xl py-3 mt-5 text-xs font-medium mut flex items-center justify-center gap-2"><${I} n="refresh" s=${14}/>Hisobni 0 dan boshlash (hammasini o‘chirish)</button>`}</div>`};
+
+const tabs=[['home','Bugun'],['chart','Statistika'],['user','Profil']];
+return html`<div class="flex items-center justify-center" style=${{minHeight:'100dvh'}}>
+<div class="app relative w-full flex flex-col overflow-hidden sm:rounded-[2.5rem] sm:border sm:shadow-2xl" style=${{maxWidth:400,height:'min(100dvh,800px)',borderColor:'var(--line)'}}>
+<div class="flex-1 overflow-y-auto" key=${tab}>${tab===0?html`<${Today}/>`:tab===1?html`<${Stats}/>`:html`<${Prof}/>`}</div>
+<nav class="card flex justify-around py-2" style=${{borderWidth:'1px 0 0',paddingBottom:'max(8px,env(safe-area-inset-bottom,0px))'}}>${tabs.map(([i,l],k)=>html`<button key=${k} onClick=${()=>setTab(k)} class="btn flex flex-col items-center gap-0.5 px-5 py-1" style=${{color:tab===k?'var(--acc)':'var(--mut)'}}><${I} n=${i} s=${22}/><span class="text-[11px] font-medium">${l}</span></button>`)}</nav>
+
+${modal==='habit'&&html`<${Sheet} title="Yangi odat" onClose=${()=>{setModal(null);setLimitMsg('')}}>
+<p class="mut text-xs mb-3">${li+1}-daraja — ${LEVELS[li][1]}: ${n} / ${habitLimit} ta odat. Daraja oshganda limit ham oshadi.</p>
+${limitMsg&&html`<p class="text-xs mb-3" style=${{color:'#F59E0B'}}>${limitMsg} Premium’da kelajakda cheksiz odat qo‘shish mumkin bo‘ladi.</p>`}${n>=habitLimit&&html`<p class="text-xs mb-3" style=${{color:'#F59E0B'}}>Bu darajadagi odat limiti to‘ldi. Keyingi darajaga chiqsangiz, qo‘shimcha odat qo‘sha olasiz. Premium’da kelajakda cheksiz bo‘ladi.</p>`}
+<${Inp} v=${nm} set=${setNm} ph="Odat nomi, masalan: Meditatsiya"/>
+<p class="mut text-xs mb-2">Qaysi kunlari?</p>
+<div class="grid grid-cols-4 gap-2 mb-2">${DAYS.map((d,i)=>html`<${Chip} key=${d} on=${days.includes(i)} onClick=${()=>setDays(v=>v.includes(i)?v.filter(x=>x!==i):[...v,i].sort())} c="py-2.5">${d}</${Chip}>`)}
+<${Chip} on=${days.length===7} onClick=${()=>setDays(days.length===7?[]:[0,1,2,3,4,5,6])} c="py-2.5 col-span-1">Har kuni</${Chip}></div>
+<p class="text-sm font-medium acc mt-2">${days.length===7?'Har kuni':days.length?days.map(i=>DAYS[i]).join(' · '):'Kamida bir kunni tanlang'}</p>
+<p class="mut text-xs mt-4 mb-2">Kategoriya</p><div class="flex flex-wrap gap-2">${CATS.map(c=>html`<${Chip} key=${c} on=${ct===c} onClick=${()=>setCt(c)} c="px-3 py-1.5 text-xs">${c}</${Chip}>`)}</div>
+<button onClick=${add} disabled=${n>=habitLimit||days.length===0} class="btn grad w-full mt-5 rounded-2xl py-3.5 font-semibold" style=${{opacity:n>=habitLimit||!nm.trim()||days.length===0?.5:1}}>${n>=habitLimit?'Limit to‘ldi':'Qo‘shish'}</button></${Sheet}>`}
+
+${modal==='habitActions'&&actionHabit&&html`<${Sheet} title=${actionHabit.name} onClose=${()=>setModal(null)}>
+<div class="space-y-2">
+  <button onClick=${()=>openEdit(actionHabit)} class="btn card w-full rounded-xl px-4 py-3.5 flex items-center gap-3 text-left">
+    <${I} n="edit-2" s=${18} c="acc"/>
+    <span class="font-semibold text-sm">Tahrirlash</span>
+  </button>
+  <button onClick=${()=>{const id=actionHabit.id;setModal(null);removeHabit(id)}} class="btn card w-full rounded-xl px-4 py-3.5 flex items-center gap-3 text-left" style=${{color:'#D65B5B'}}>
+    <${I} n="trash-2" s=${18}/>
+    <span class="font-semibold text-sm">O‘chirish</span>
+  </button>
+</div>
+</${Sheet}>`}
+
+${modal==='edit'&&html`<${Sheet} title="Odatni tahrirlash" onClose=${()=>setModal(null)}>
+<${Inp} v=${editName} set=${setEditName} ph="Odat nomi"/>
+<p class="mut text-xs mb-2">Qaysi kunlari?</p>
+<div class="grid grid-cols-4 gap-2 mb-2">${DAYS.map((d,i)=>html`<${Chip} key=${d} on=${editDays.includes(i)} onClick=${()=>setEditDays(v=>v.includes(i)?v.filter(x=>x!==i):[...v,i].sort())} c="py-2.5">${d}</${Chip}>`)}
+<${Chip} on=${editDays.length===7} onClick=${()=>setEditDays(editDays.length===7?[]:[0,1,2,3,4,5,6])} c="py-2.5">Har kuni</${Chip}></div>
+<p class="text-sm font-medium acc mt-2">${editDays.length===7?'Har kuni':editDays.length?editDays.map(i=>DAYS[i]).join(' · '):'Kamida bir kunni tanlang'}</p>
+<p class="mut text-xs mt-4 mb-2">Kategoriya</p><div class="flex flex-wrap gap-2">${CATS.map(c=>html`<${Chip} key=${c} on=${editCat===c} onClick=${()=>setEditCat(c)} c="px-3 py-1.5 text-xs">${c}</${Chip}>`)}</div>
+<button onClick=${saveEdit} disabled=${!editName.trim()||!editDays.length} class="btn grad w-full mt-5 rounded-2xl py-3.5 font-semibold">Saqlash</button>
+</${Sheet}>`}
+
+${modal==='levels'&&html`<${Sheet} title="Barcha darajalar" onClose=${()=>setModal(null)}>
+<p class="mut text-xs mb-3">Sizning XP: <b class="acc">${xp}</b></p>
+<div class="space-y-2.5">${LEVELS.map((l,i)=>html`<div key=${i} class="card rounded-2xl p-3 flex items-center gap-3" style=${{opacity:i>li?.65:1,borderColor:i===li?'var(--acc)':'var(--line)'}}><div class=${'rounded-xl flex items-center justify-center font-bold text-sm '+(i<=li?'grad':'line mut')} style=${{width:40,height:40,flexShrink:0}}>${i<li?html`<${I} n="check" s=${18}/>`:i===li?i+1:html`<${I} n="lock" s=${16}/>`}</div><div class="flex-1 min-w-0"><p class="text-sm font-semibold">${i+1}-daraja: ${l[1]}</p><p class="mut text-xs">${i<6?l[0]+'–'+(LEVELS[i+1][0]-1):l[0]+'+'} XP</p></div><span class="text-[11px] font-semibold" style=${{color:i<=li?'var(--acc)':'var(--mut)'}}>${i<li?'Ochilgan':i===li?'Joriy daraja':'Yana '+(l[0]-xp)+' XP'}</span></div>`)}</div></${Sheet}>`}
+
+${modal==='news'&&html`<${Sheet} title="Yangiliklar va postlar" onClose=${()=>setModal(null)}>
+${ADMIN_BUILD&&html`<button onClick=${()=>setShowForm(!showForm)} class="btn card w-full rounded-xl py-2.5 text-sm font-semibold acc flex items-center justify-center gap-2 mb-3"><${I} n=${showForm?'x':'plus'} s=${16}/>${showForm?'Bekor qilish':'Yangi post (Admin)'}</button>`}
+${ADMIN_BUILD&&showForm&&html`<div class="fade card rounded-2xl p-3 mb-3"><${Inp} v=${pt} set=${setPt} ph="Post sarlavhasi"/><div class="card rounded-xl px-4 mb-3"><textarea value=${ptx} onInput=${e=>setPtx(e.target.value)} placeholder="Post matni" rows="3" class="w-full bg-transparent py-3 text-sm resize-none"></textarea></div>
+${pimg&&html`<div class="relative mb-3"><img src=${pimg} class="w-full rounded-xl object-cover" style=${{maxHeight:160}} alt="Post rasmi"/><button onClick=${()=>setPimg(null)} class="absolute rounded-full flex items-center justify-center" style=${{top:6,right:6,width:26,height:26,background:'rgba(0,0,0,.6)',color:'#fff'}} aria-label="Rasmni o‘chirish"><${I} n="x" s=${14}/></button></div>`}<label class="btn card rounded-xl py-2.5 mb-3 text-xs font-semibold acc cursor-pointer flex items-center justify-center">${pimg?'Rasmni almashtirish':'Rasm qo‘shish (ixtiyoriy)'}<input type="file" accept="image/*" class="hidden" onChange=${e=>readImg(e.target.files[0],setPimg,720)}/></label><div class="flex gap-2 mb-3">${Object.keys(TAGC).map(t=>html`<${Chip} key=${t} on=${ptag===t} onClick=${()=>setPtag(t)} c="px-3 py-1.5 text-xs">${t}</${Chip}>`)}</div>
+<button onClick=${addPost} class="btn grad w-full rounded-xl py-3 text-sm font-semibold" style=${{opacity:pt.trim()&&ptx.trim()?1:.5}}>Joylash</button></div>`}
+<div class="space-y-3">${posts.map(p=>html`<div key=${p.id} class="fade card rounded-2xl p-4"><div class="flex items-center justify-between mb-2"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full" style=${{color:TAGC[p.tag],border:'1px solid '+TAGC[p.tag]}}>${p.tag}</span><span class="mut text-xs">${p.date}</span></div>${p.img&&html`<img src=${p.img} class="w-full rounded-xl object-cover mb-3" style=${{maxHeight:180}} alt=${p.title}/>`}<p class="font-semibold">${p.title}</p><p class="mut text-sm mt-1 leading-relaxed">${p.text}</p></div>`)}</div></${Sheet}>`}
+
+${modal==='acc'&&(user.in?html`<${Sheet} title="Profilni tahrirlash" onClose=${()=>setModal(null)}>
+<div class="flex items-center gap-4 mb-4">${eav?html`<img src=${eav} class="rounded-full object-cover" style=${{width:64,height:64}} alt="Avatar"/>`:html`<div class="grad rounded-full flex items-center justify-center text-xl font-bold" style=${{width:64,height:64}}>${(ename||user.name||'?')[0].toUpperCase()}</div>`}<div class="flex flex-col gap-2"><label class="btn card rounded-xl px-3 py-2 text-xs font-semibold acc cursor-pointer text-center">Rasm qo‘shish<input type="file" accept="image/*" class="hidden" onChange=${e=>readImg(e.target.files[0],setEav,256)}/></label>${eav&&html`<button onClick=${()=>setEav(null)} class="text-xs mut">Rasmni o‘chirish</button>`}</div></div><p class="mut text-xs mb-2">Ism</p><${Inp} v=${ename} set=${setEname} ph="Ismingiz"/>
+<p class="mut text-xs mb-2">Username</p><${Inp} v=${eun} set=${v=>setEun(v.replace(/^@/,'').toLowerCase())} ph="username" pre="@"/>
+<p class="mut text-[11px] -mt-1 mb-3">Boshqalar sizni shu @username yoki ID orqali topadi.</p>
+${err&&html`<p class="text-xs mb-3" style=${{color:'#F87171'}}>${err}</p>`}
+<button onClick=${saveAcc} class="btn grad w-full rounded-2xl py-3.5 font-semibold">Saqlash</button>
+<button onClick=${signOut} class="btn card w-full rounded-2xl py-3 mt-3 text-sm font-medium mut flex items-center justify-center gap-2"><${I} n="out" s=${16}/>Chiqish</button></${Sheet}>`:html`<${Sheet} title=${mode==='up'?'Ro‘yxatdan o‘tish':'Kepcha hisobiga kirish'} onClose=${()=>setModal(null)}>
+<p class="mut text-xs mb-3">Email va parol orqali xavfsiz hisob yarating yoki mavjud hisobingizga kiring.</p>
+${mode==='up'&&html`<${Inp} v=${ename} set=${setEname} ph="Ismingiz"/><${Inp} v=${eun} set=${v=>setEun(v.replace(/^@/,'').toLowerCase())} ph="username" pre="@"/>`}
+<${Inp} v=${en} set=${setEn} ph="Email manzilingiz" type="email"/>
+<${Inp} v=${ep} set=${setEp} ph="Parol (kamida 6 belgi)" type="password"/>
+${err&&html`<p class="text-xs mb-3" style=${{color:'#F87171'}}>${err}</p>`}
+<button onClick=${submitAuth} class="btn grad w-full rounded-2xl py-3.5 font-semibold">${mode==='up'?'Hisob yaratish':'Kirish'}</button>
+<button onClick=${()=>{setMode(mode==='up'?'in':'up');setErr('')}} class="w-full text-center text-sm acc font-semibold mt-4">${mode==='up'?'Hisobingiz bormi? Kirish':'Hisobingiz yo‘qmi? Ro‘yxatdan o‘tish'}</button>
+</${Sheet}>`)}
+</div></div>`}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+</script>
+</body>
+</html>
